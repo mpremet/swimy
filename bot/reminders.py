@@ -69,7 +69,7 @@ def human_when(date_str: str, start: str, now: datetime | None = None) -> str:
 def reminder_text(row: sqlite3.Row, now: datetime | None = None) -> str:
     when = human_when(row["date"], row["start"], now)
     coach_first = (row["coach_name"] or "").split(" ")[0]
-    return (f"🏊 Тренировка {when}\n"
+    return (f"🏊 Свими: тренировка {when}\n"
             f"Тренер: {coach_first}\n\n"
             f"Всё в силе?")
 

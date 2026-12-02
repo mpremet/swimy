@@ -151,6 +151,9 @@
 
   // ------------------------------------------------------------ chrome
   function setTopbar(title, sub, right = '') {
+    document.title = state.role === 'client'
+      ? 'Свими | Мои тренировки'
+      : (title === 'Свими · Админка' ? 'Свими — админка' : 'Свими — журнал тренера');
     const switcher = state.devMode
       ? `<select id="whoami" title="Демо-пользователь">${devOptions()}</select>`
       : '';
@@ -600,7 +603,7 @@
     const action = state.adminTab === 'invites'
       ? `<button class="icon-btn" data-act="new-invite" title="Пригласить тренера">${ICONS.plus}</button>`
       : '';
-    setTopbar('Админка', 'владелец сервиса',
+    setTopbar('Свими · Админка', 'владелец сервиса',
       `${action}<button class="icon-btn" data-act="admin-back" title="Назад">${ICONS.back}</button>`);
     view.innerHTML = '<div class="skeleton">Загружаем данные…</div>';
     const tabsHtml = `<div class="tabs">${ADMIN_TABS.map(([key, label]) =>

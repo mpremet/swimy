@@ -1,4 +1,4 @@
-﻿"""Telegram bot: reminders, confirmation buttons, notifications to the coach.
+"""Telegram bot: reminders, confirmation buttons, notifications to the coach.
 
 Run:  python -m bot.main
 Env:  TELEGRAM_BOT_TOKEN, WEBAPP_URL (https://... for the Mini App button),
@@ -74,7 +74,7 @@ def register_handlers(dp: Dispatcher, bot: Bot) -> None:
             result = invites.claim(conn, token, tg.id, name, tg.username)
         if result == invites.OK:
             await message.answer(
-                f"{name}, вы подключены как тренер.\n\n"
+                f"Свими: {name}, вы подключены как тренер.\n\n"
                 "Внутри: расписание дня, остатки занятий, оплаты и цены.\n"
                 "Чтобы добавить клиента, попросите его написать этому боту и пришлите "
                 "его Telegram ID в карточку клиента.",
@@ -88,6 +88,18 @@ def register_handlers(dp: Dispatcher, bot: Bot) -> None:
         else:
             await message.answer("Приглашение не найдено. Попросите новое.")
 
+    def become_first_owner(message: Message) -> bool:
+        """Первый, кто написал боту на пустой базе, становится владельцем."""
+        with db.session() as conn:
+            if conn.execute("SELECT COUNT(*) AS n FROM coaches").fetchone()["n"]:
+                return False
+            tg = message.from_user
+            conn.execute(
+                "INSERT INTO coaches (tg_id, name, username, is_owner) VALUES (?, ?, ?, 1)",
+                (tg.id, (tg.full_name or "Тренер").strip(), tg.username),
+            )
+        return True
+
     @dp.message(CommandStart())
     async def on_start(message: Message) -> None:
         parts = (message.text or "").split(maxsplit=1)
@@ -98,8 +110,17 @@ def register_handlers(dp: Dispatcher, bot: Bot) -> None:
 
         role, person = whois(message.from_user.id)
         if role == "unknown":
+            if become_first_owner(message):
+                await message.answer(
+                    "Свими — журнал тренировок.\n\n"
+                    "Вы первый здесь, поэтому аккаунт владельца создан для вас: "
+                    "доступны кабинет тренера и админка.\n\n"
+                    "Откройте журнал кнопкой ниже.",
+                    reply_markup=app_keyboard(),
+                )
+                return
             await message.answer(
-                "Это бот журнала тренировок.\n\n"
+                "Свими — журнал тренировок.\n\n"
                 "Вы ещё не привязаны. Передайте тренеру свой Telegram ID "
                 f"<code>{message.from_user.id}</code>, и он добавит вас в журнал."
             )
@@ -107,10 +128,11 @@ def register_handlers(dp: Dispatcher, bot: Bot) -> None:
         name = person["name"].split(" ")[0]
         if role == "coach":
             text = (f"Здравствуйте, {name}! 👋\n\n"
-                    "Это ваш журнал тренировок: расписание дня, остатки занятий и оплаты.")
+                    "Свими — ваш журнал тренировок: расписание дня, остатки занятий и оплаты.")
         else:
             text = (f"Здравствуйте, {name}! 👋\n\n"
-                    "Здесь видно, сколько тренировок осталось, и можно подтвердить ближайшую.")
+                    "Свими | Мои тренировки: здесь видно, сколько занятий осталось, "
+                    "и можно подтвердить ближайшее.")
         keyboard = app_keyboard()
         await message.answer(text, reply_markup=keyboard)
 
