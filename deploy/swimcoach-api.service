@@ -1,0 +1,13 @@
+[Unit]
+Description=Swim coach API
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/swimcoach
+EnvironmentFile=/opt/swimcoach/.env
+ExecStart=/opt/swimcoach/.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target

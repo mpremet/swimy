@@ -1,0 +1,55 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      SWIM_DB: /data/swim.db
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      WEBAPP_URL: ${WEBAPP_URL:-}
+      SWIM_DEV: ${SWIM_DEV:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Moscow}
+    volumes:
+      - swim-data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  bot:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "bot.main"]
+    environment:
+      SWIM_DB: /data/swim.db
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      WEBAPP_URL: ${WEBAPP_URL:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Moscow}
+      REMINDER_INTERVAL: ${REMINDER_INTERVAL:-300}
+    volumes:
+      - swim-data:/data
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+volumes:
+  swim-data:
+  caddy-data:
+  caddy-config:

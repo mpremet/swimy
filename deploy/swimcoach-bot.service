@@ -1,0 +1,14 @@
+[Unit]
+Description=Swim coach Telegram bot
+After=network.target swimcoach-api.service
+Wants=swimcoach-api.service
+
+[Service]
+WorkingDirectory=/opt/swimcoach
+EnvironmentFile=/opt/swimcoach/.env
+ExecStart=/opt/swimcoach/.venv/bin/python -m bot.main
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
