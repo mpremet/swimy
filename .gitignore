@@ -25,3 +25,6 @@ demo/*.png
 *.zip
 
 public-url.txt
+
+.venv-fresh/
+demo/video/

@@ -118,12 +118,21 @@
     });
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
+      let info = null;
       try {
         const data = await res.json();
-        detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+        if (typeof data.detail === 'string') {
+          detail = data.detail;
+        } else if (data.detail && typeof data.detail === 'object') {
+          info = data.detail;
+          detail = data.detail.code || JSON.stringify(data.detail);
+        } else {
+          detail = JSON.stringify(data.detail || data);
+        }
       } catch (e) { /* ignore */ }
       const err = new Error(detail);
       err.status = res.status;
+      err.info = info;
       throw err;
     }
     return res.json();
@@ -223,13 +232,31 @@
   }
 
   function renderError(err) {
+    const info = err.info || {};
     const notRegistered = err.status === 403 && /not_registered/.test(err.message);
+    const botLink = info.bot_username ? `https://t.me/${esc(info.bot_username)}` : '';
+    const canBootstrap = notRegistered && info.can_bootstrap && botLink;
+
+    if (canBootstrap) {
+      view.innerHTML = `<div class="card" style="margin-top:20px">
+        <h2 style="margin-top:0">Вы первый на этом сервере</h2>
+        <p class="muted small">
+          Аккаунт ещё не создан. Откройте бота и нажмите <b>Start</b> — журнал создастся
+          автоматически, вы станете владельцем. После этого вернитесь сюда.
+        </p>
+        <a class="btn btn-primary btn-block" href="${botLink}">Открыть бота</a>
+        <button class="btn btn-block" style="margin-top:8px" data-act="reload">Я нажал Start</button>
+      </div>`;
+      return;
+    }
+
     view.innerHTML = `<div class="card" style="margin-top:20px">
       <h2 style="margin-top:0">Не получилось загрузить</h2>
       <p class="muted small">${esc(notRegistered
         ? 'Этот Telegram-аккаунт ещё не привязан ни к одному тренеру или клиенту. Попросите тренера добавить вас по вашему Telegram ID.'
         : err.message)}</p>
-      <button class="btn btn-primary btn-block" data-act="reload">Повторить</button>
+      ${notRegistered && botLink ? `<a class="btn btn-block" href="${botLink}">Открыть бота</a>` : ''}
+      <button class="btn btn-primary btn-block" style="margin-top:8px" data-act="reload">Повторить</button>
     </div>`;
   }
 

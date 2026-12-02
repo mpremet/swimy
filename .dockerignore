@@ -8,3 +8,6 @@ tools/
 tests/
 *.md
 .git/
+
+.venv-fresh/
+demo/

@@ -83,7 +83,14 @@ def current_identity(
         if client:
             return {"role": "client", "tg_id": tg_id, "coach": None, "client": dict(client),
                     "tg": tg_user}
-    raise HTTPException(status_code=403, detail="not_registered")
+        # Пустая база — подскажем клиенту, что он может стать владельцем через /start.
+        coaches_count = conn.execute("SELECT COUNT(*) AS n FROM coaches").fetchone()["n"]
+        bot_username = db.get_meta(conn, "bot_username")
+    raise HTTPException(status_code=403, detail={
+        "code": "not_registered",
+        "can_bootstrap": coaches_count == 0,
+        "bot_username": bot_username,
+    })
 
 
 def require_coach(identity: dict = None) -> dict:
