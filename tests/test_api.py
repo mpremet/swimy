@@ -1,10 +1,19 @@
-"""Smoke test for the API against a running server on :8110."""
+"""Smoke test for the API against a running server.
+
+По умолчанию бьётся в локальный стенд на 8110, но адрес можно переопределить:
+
+    $env:SWIM_TEST_URL="http://127.0.0.1:8111/api"
+
+Тесты меняют данные, поэтому запускайте их против отдельной базы:
+поднимите сервер с `SWIM_DB` на временном файле и предварительно засейте его.
+"""
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 
-BASE = "http://127.0.0.1:8110/api"
+BASE = os.environ.get("SWIM_TEST_URL", "http://127.0.0.1:8110/api").rstrip("/")
 FAILS = []
 
 

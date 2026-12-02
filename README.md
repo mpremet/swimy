@@ -207,8 +207,14 @@ Dockerfile, docker-compose.yml
 python tests\test_auth.py               # подпись initData, без сервера
 python tests\test_invites.py            # приглашения, без сервера
 python tests\test_reminders.py          # без сервера
-python -m uvicorn backend.main:app --port 8110
-python tests\test_api.py                # нужен сервер на 8110
+
+# API-тесты меняют данные, поэтому гоняем их на отдельной базе:
+$env:SWIM_DB="$env:TEMP\swim-test.db"
+python -m backend.seed --reset
+python -m uvicorn backend.main:app --port 8111
+# в другом окне:
+$env:SWIM_TEST_URL="http://127.0.0.1:8111/api"
+python tests\test_api.py
 ```
 
 ## Что дальше
