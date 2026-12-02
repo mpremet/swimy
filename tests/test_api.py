@@ -192,6 +192,18 @@ check("invite qr endpoint", status == 200 and qr_resp["qr"].startswith("data:ima
 status, delete_invite = call(f"/admin/invites/{created_invite['id']}", "DELETE")
 check("unused invite deleted", status == 200, delete_invite)
 
+# Приглашение клиента в бот
+status, clients_list = call("/coach/clients")
+free_client = next(c for c in clients_list["clients"] if not c["tg_id"])
+status, client_invite = call(f"/coach/clients/{free_client['id']}/invite", "POST", {})
+check("client invite created",
+      status == 201 and "start=cli_" in (client_invite.get("link") or ""), client_invite)
+check("client invite has qr", bool(client_invite.get("qr")), "")
+
+linked_client = next(c for c in clients_list["clients"] if c["tg_id"])
+status, linked_error = call(f"/coach/clients/{linked_client['id']}/invite", "POST", {})
+check("linked client cannot be invited", status == 409, linked_error)
+
 print()
 print("FAILED:", len(FAILS), FAILS if FAILS else "")
 sys.exit(1 if FAILS else 0)

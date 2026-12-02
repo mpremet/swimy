@@ -426,6 +426,9 @@
         <button class="btn btn-sm grow" data-act="add-package" data-id="${c.id}">+ Абонемент</button>
         <button class="btn btn-sm grow" data-act="new-lesson" data-client="${c.id}">Записать</button>
       </div>
+      ${c.tg_id
+        ? `<div class="small muted" style="margin:10px 4px 0">Telegram привязан · ${c.tg_id}</div>`
+        : `<button class="btn btn-sm btn-block" style="margin-top:10px" data-act="invite-client" data-id="${c.id}">Пригласить клиента в бот</button>`}
       <div class="section-title"><span>Занятия</span></div>
       <div class="list">${lessons}</div>
       <div class="section-title"><span>Абонементы</span></div>
@@ -1014,6 +1017,33 @@
     `);
   }
 
+  async function openClientInvite(clientId) {
+    try {
+      const res = await api(`/coach/clients/${clientId}/invite`, { method: 'POST', body: {} });
+      if (!res.link) {
+        toast('Запустите бота, чтобы появилась ссылка');
+        return;
+      }
+      openSheet(`
+        <h2>Пригласить клиента</h2>
+        <div style="text-align:center;margin:2px 0 14px">
+          <img src="${res.qr}" alt="QR-код" style="width:200px;height:200px;border-radius:12px;background:#fff">
+          <div class="small muted" style="margin-top:8px">Клиент сканирует код и попадает в бот</div>
+        </div>
+        <div class="field"><label>Ссылка</label>
+          <input id="invite-link" value="${esc(res.link)}" readonly style="font-size:12px"></div>
+        <button class="btn btn-primary btn-block" data-act="copy-link" data-link="${esc(res.link)}">Скопировать ссылку</button>
+        <div class="small muted" style="margin-top:10px">
+          После привязки клиент увидит остаток занятий и сможет подтверждать тренировки.
+        </div>
+      `);
+    } catch (err) {
+      toast(err.message.includes('client_linked')
+        ? 'Клиент уже привязан к Telegram'
+        : `Ошибка: ${err.message}`);
+    }
+  }
+
   function openClientSheet() {
     openSheet(`
       <h2>Новый клиент</h2>
@@ -1121,6 +1151,7 @@
         case 'add-package': openPackageSheet(id); break;
         case 'new-payment': await openNewPayment(Number(el.dataset.client || 0), Number(el.dataset.debt || 0)); break;
         case 'new-rate': openRateSheet(null); break;
+        case 'invite-client': await openClientInvite(id); break;
         case 'edit-rate': {
           const rate = (state.rates || []).find((r) => r.id === id);
           if (rate) openRateSheet(rate);

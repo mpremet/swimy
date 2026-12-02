@@ -105,6 +105,15 @@ CREATE TABLE IF NOT EXISTS meta (
     value TEXT
 );
 
+-- Приглашение клиента в бот: ссылка https://t.me/<bot>?start=cli_<token>
+CREATE TABLE IF NOT EXISTS client_invites (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    token      TEXT NOT NULL UNIQUE,
+    client_id  INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    used_at    TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_lessons_coach_date ON lessons(coach_id, date);
 CREATE INDEX IF NOT EXISTS idx_lessons_client_date ON lessons(client_id, date);
 CREATE INDEX IF NOT EXISTS idx_ledger_client ON ledger(client_id);

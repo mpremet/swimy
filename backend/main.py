@@ -415,6 +415,26 @@ def update_client(client_id: int, payload: ClientPatch,
     return {"ok": True}
 
 
+@router.post("/coach/clients/{client_id}/invite", status_code=201)
+def invite_client(client_id: int, identity: dict = Depends(auth.current_identity)):
+    coach = auth.require_coach(identity)
+    with db.session() as conn:
+        client = ensure_client(conn, coach["id"], client_id)
+        if client["tg_id"]:
+            raise HTTPException(409, "client_linked")
+        token = secrets.token_urlsafe(9)
+        conn.execute(
+            "INSERT INTO client_invites (token, client_id) VALUES (?, ?)",
+            (token, client_id),
+        )
+        link = invite_url(conn, f"cli_{token}")
+    return {
+        "token": token,
+        "link": link,
+        "qr": qr_data_uri(link) if link else None,
+    }
+
+
 @router.post("/coach/clients/{client_id}/packages", status_code=201)
 def add_package(client_id: int, payload: PackageIn,
                 identity: dict = Depends(auth.current_identity)):
@@ -678,10 +698,14 @@ def qr_data_uri(text: str) -> str:
 
 
 def invite_link(conn: sqlite3.Connection, token: str) -> Optional[str]:
+    return invite_url(conn, f"inv_{token}")
+
+
+def invite_url(conn: sqlite3.Connection, payload: str) -> Optional[str]:
     username = db.get_meta(conn, "bot_username")
     if not username:
         return None
-    return f"https://t.me/{username}?start=inv_{token}"
+    return f"https://t.me/{username}?start={payload}"
 
 
 @router.get("/admin/overview")

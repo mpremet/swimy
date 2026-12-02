@@ -57,6 +57,40 @@ with db.session() as conn:
 check("empty name falls back", second == invites.OK and fallback_name == "Тренер",
       f"{second} / {fallback_name}")
 
+# --- приглашение клиента в бот ---
+from backend import client_invites  # noqa: E402
+
+with db.session() as conn:
+    conn.execute("INSERT INTO clients (coach_id, name) VALUES (1, 'Клиент Один')")
+    conn.execute("INSERT INTO clients (coach_id, name) VALUES (1, 'Клиент Два')")
+    conn.execute("UPDATE clients SET tg_id = 7100 WHERE id = 2")
+    conn.execute("INSERT INTO client_invites (token, client_id) VALUES ('cli-a', 1)")
+    conn.execute("INSERT INTO client_invites (token, client_id) VALUES ('cli-b', 2)")
+
+with db.session() as conn:
+    linked = client_invites.claim(conn, "cli-a", 5000)
+check("client invite links telegram", linked == client_invites.OK, linked)
+
+with db.session() as conn:
+    row = conn.execute("SELECT tg_id FROM clients WHERE id = 1").fetchone()
+check("client got telegram id", row["tg_id"] == 5000, dict(row) if row else None)
+
+with db.session() as conn:
+    again = client_invites.claim(conn, "cli-a", 5001)
+check("client invite is one-time", again == client_invites.USED, again)
+
+with db.session() as conn:
+    already = client_invites.claim(conn, "cli-a", 5000)
+check("known client cannot claim again", already == client_invites.ALREADY, already)
+
+with db.session() as conn:
+    busy = client_invites.claim(conn, "cli-b", 7200)
+check("linked client rejects new telegram", busy == client_invites.BUSY, busy)
+
+with db.session() as conn:
+    missing_client = client_invites.claim(conn, "nope", 7300)
+check("unknown client token rejected", missing_client == client_invites.NOT_FOUND, missing_client)
+
 print()
 print("FAILED:", len(FAILS), FAILS if FAILS else "")
 sys.exit(1 if FAILS else 0)

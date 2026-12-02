@@ -16,7 +16,7 @@ from aiogram.filters import CommandStart
 from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
                            Message, WebAppInfo)
 
-from backend import clock, db, invites
+from backend import client_invites, clock, db, invites
 
 from . import reminders
 
@@ -100,12 +100,44 @@ def register_handlers(dp: Dispatcher, bot: Bot) -> None:
             )
         return True
 
+    async def accept_client_invite(message: Message, token: str) -> None:
+        tg = message.from_user
+        coach_name = ""
+        with db.session() as conn:
+            result = client_invites.claim(conn, token, tg.id, tg.username)
+            if result == client_invites.OK:
+                client = client_invites.client_by_tg(conn, tg.id)
+                if client:
+                    coach = conn.execute(
+                        "SELECT name FROM coaches WHERE id = ?", (client["coach_id"],)
+                    ).fetchone()
+                    coach_name = coach["name"] if coach else ""
+        if result == client_invites.OK:
+            await message.answer(
+                "Свими | Мои тренировки.\n\n"
+                f"Вы подключены к тренеру {coach_name}.\n"
+                "Здесь видно, сколько занятий осталось, и можно подтвердить ближайшее.",
+                reply_markup=app_keyboard(),
+            )
+        elif result == client_invites.ALREADY:
+            await message.answer("Вы уже в системе. Откройте журнал кнопкой ниже.",
+                                 reply_markup=app_keyboard())
+        elif result == client_invites.BUSY:
+            await message.answer("Эта карточка уже привязана к другому Telegram. Попросите тренера проверить.")
+        elif result == client_invites.USED:
+            await message.answer("Ссылка уже использована. Попросите тренера прислать новую.")
+        else:
+            await message.answer("Приглашение не найдено. Попросите тренера прислать новое.")
+
     @dp.message(CommandStart())
     async def on_start(message: Message) -> None:
         parts = (message.text or "").split(maxsplit=1)
         payload = parts[1].strip() if len(parts) > 1 else ""
         if payload.startswith("inv_"):
             await accept_invite(message, payload[4:])
+            return
+        if payload.startswith("cli_"):
+            await accept_client_invite(message, payload[4:])
             return
 
         role, person = whois(message.from_user.id)
