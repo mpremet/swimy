@@ -1,0 +1,21 @@
+# Blueprint для Render: один веб-сервис, API и бот вместе.
+# Подключите репозиторий в Render → New → Blueprint, он прочитает этот файл.
+#
+# Важно: на бесплатном плане диск эфемерный — база обнулится при перезапуске.
+# Для теста это нормально; для реальной работы нужен платный диск или VPS.
+services:
+  - type: web
+    name: swimy
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    dockerCommand: python start.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      - key: APP_TIMEZONE
+        value: Europe/Moscow
+      - key: SWIM_DB
+        value: /data/swim.db

@@ -243,9 +243,13 @@
     setTopbar('Сегодня', `${t.count} ${plural(t.count, ['занятие', 'занятия', 'занятий'])} · ${fmtMinutes(t.minutes)}`,
       `<button class="icon-btn" data-act="add" title="Добавить">${ICONS.plus}</button>`);
 
+    const noClients = state.me.clients_count === 0;
     const lessons = data.lessons.length
       ? data.lessons.map(lessonCard).join('')
-      : `<div class="card empty">На этот день занятий нет.<br><span class="small">Нажмите + справа сверху, чтобы добавить тренировку.</span></div>`;
+      : `<div class="card empty">${noClients
+          ? 'Сначала добавьте клиента<br><span class="small">Потом запишете его на тренировку.</span>'
+            + '<button class="btn btn-primary btn-sm" style="margin-top:12px" data-act="new-client">Добавить клиента</button>'
+          : 'На этот день занятий нет.<br><span class="small">Нажмите + справа сверху, чтобы добавить тренировку.</span>'}</div>`;
 
     view.innerHTML = `
       ${dateBar()}
@@ -330,6 +334,15 @@
     view.innerHTML = '<div class="skeleton">Загружаем клиентов…</div>';
     const data = await api('/coach/clients');
     state.clientsCache = data.clients;
+    if (!data.clients.length) {
+      view.innerHTML = `
+        <div class="card empty" style="margin-top:14px">
+          Клиентов пока нет<br>
+          <span class="small">Добавьте первого: имя и телефон — достаточно.</span>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px" data-act="new-client">Добавить клиента</button>
+        </div>`;
+      return;
+    }
     view.innerHTML = `
       <div class="field" style="margin-top:8px">
         <input id="client-search" placeholder="Поиск по имени или телефону" autocomplete="off">
