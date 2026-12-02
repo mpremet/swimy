@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend ./backend
 COPY bot ./bot
 COPY frontend ./frontend
+COPY start.py .
 
 RUN mkdir -p /data
 
