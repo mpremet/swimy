@@ -158,6 +158,9 @@ python -m bot.main
 юниты systemd и Caddyfile лежат в [deploy/](deploy). Подробная инструкция —
 [deploy/README.md](deploy/README.md).
 
+Бесплатный вариант без карты — Render: [deploy/RENDER.md](deploy/RENDER.md)
+(Blueprint `render.yaml`, один контейнер API + бот, адрес подставляется сам).
+
 Docker, короткий путь:
 
 ```bash
@@ -198,6 +201,8 @@ tools/
 scripts/
   smoke.py      проверка развёрнутого стенда
   backup.py     резервная копия базы
+  serve_public.py   локальный стенд + туннель + бот одной командой
+  deploy_render.py  создание сервиса на Render через API
 deploy/
   Caddyfile, юниты systemd, README по деплою
 Dockerfile, docker-compose.yml
