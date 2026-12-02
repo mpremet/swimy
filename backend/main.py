@@ -1,8 +1,9 @@
-﻿"""HTTP API for the swimming coach Mini App."""
+"""HTTP API for the swimming coach Mini App."""
 from __future__ import annotations
 
 import base64
 import io
+import logging
 import pathlib
 import re
 import secrets
@@ -898,3 +899,8 @@ if FRONTEND_DIR.exists():
 @app.on_event("startup")
 def _startup() -> None:
     db.init_db()
+    if auth.DEV_MODE:
+        logging.getLogger("uvicorn.error").warning(
+            "DEMO MODE: вход по заголовку X-Debug-Tg разрешён. "
+            "Для продакшена задайте TELEGRAM_BOT_TOKEN и уберите SWIM_DEV."
+        )
