@@ -14,7 +14,7 @@ from datetime import datetime
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import (CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup,
-                           Message, WebAppInfo)
+                           MenuButtonWebApp, Message, WebAppInfo)
 
 from backend import client_invites, clock, db, invites
 
@@ -24,7 +24,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("swim-bot")
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "").strip()
+# Render сам подставляет публичный адрес сервиса — этого достаточно, чтобы
+# кнопка Mini App заработала без ручной настройки.
+WEBAPP_URL = (os.environ.get("WEBAPP_URL")
+              or os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
 CHECK_EVERY = int(os.environ.get("REMINDER_INTERVAL", "300"))
 
 
@@ -249,8 +252,16 @@ async def main() -> None:
         with db.session() as conn:
             db.set_meta(conn, "bot_username", me.username)
         log.info("bot username: @%s", me.username)
+        if WEBAPP_URL.startswith("https://"):
+            await bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    text="Открыть Свими",
+                    web_app=WebAppInfo(url=WEBAPP_URL),
+                )
+            )
+            log.info("menu button -> %s", WEBAPP_URL)
     except Exception:
-        log.exception("cannot read bot profile")
+        log.exception("cannot set up bot profile")
     asyncio.create_task(reminder_loop(bot))
     log.info("bot started")
     await dp.start_polling(bot)

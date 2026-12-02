@@ -28,7 +28,11 @@ def main() -> int:
 
     bot = None
     if os.environ.get("TELEGRAM_BOT_TOKEN"):
-        bot = spawn([sys.executable, "-m", "bot.main"])
+        env_bot = os.environ.copy()
+        # Render сам сообщает публичный адрес — бот возьмёт его для кнопки Mini App.
+        if not env_bot.get("WEBAPP_URL") and env_bot.get("RENDER_EXTERNAL_URL"):
+            env_bot["WEBAPP_URL"] = env_bot["RENDER_EXTERNAL_URL"]
+        bot = subprocess.Popen([sys.executable, "-m", "bot.main"], env=env_bot)
         print("bot started", flush=True)
     else:
         print("TELEGRAM_BOT_TOKEN не задан — бот выключен", flush=True)

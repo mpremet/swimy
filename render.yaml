@@ -1,8 +1,11 @@
-# Blueprint для Render: один веб-сервис, API и бот вместе.
-# Подключите репозиторий в Render → New → Blueprint, он прочитает этот файл.
+# Render: один веб-сервис, API и бот вместе (start.py).
+# Подключите репозиторий в Render → New → Blueprint, Render прочитает этот файл.
+#
+# Из переменных нужно вписать только TELEGRAM_BOT_TOKEN: публичный адрес Render
+# подставляет сам (RENDER_EXTERNAL_URL), бот берёт его для кнопки Mini App.
 #
 # Важно: на бесплатном плане диск эфемерный — база обнулится при перезапуске.
-# Для теста это нормально; для реальной работы нужен платный диск или VPS.
+# Для реальной работы нужен платный диск или VPS.
 services:
   - type: web
     name: swimy
@@ -12,8 +15,6 @@ services:
     dockerCommand: python start.py
     envVars:
       - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: WEBAPP_URL
         sync: false
       - key: APP_TIMEZONE
         value: Europe/Moscow
