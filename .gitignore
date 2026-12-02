@@ -20,3 +20,6 @@ shots/*.png
 !shots/admin-clients.png
 !shots/admin-invites.png
 !shots/admin-qr.png
+
+demo/*.png
+*.zip

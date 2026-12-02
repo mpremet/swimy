@@ -95,6 +95,7 @@
     me: null,
     role: null,
     tgId: new URLSearchParams(location.search).get('as') || localStorage.getItem('swim_tg') || '1001',
+    clean: new URLSearchParams(location.search).has('clean'),
     devMode: false,
     devUsers: null,
     date: todayIso(),
@@ -154,7 +155,7 @@
     document.title = state.role === 'client'
       ? 'Свими | Мои тренировки'
       : (title === 'Свими · Админка' ? 'Свими — админка' : 'Свими — журнал тренера');
-    const switcher = state.devMode
+    const switcher = state.devMode && !state.clean
       ? `<select id="whoami" title="Демо-пользователь">${devOptions()}</select>`
       : '';
     const onAdminScreen = (location.hash || '').startsWith('#/admin');
